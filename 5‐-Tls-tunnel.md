@@ -65,7 +65,7 @@ sudo certbot certonly --standalone --preferred-challenges http --agree-tos --ema
 
 </div>
 
-user ---> (2083) iran-server ---> (443) kharej-server ---> 2083 (kharej-server)
+user ---> (2083) iran-server ---> (443) kharej-server-waterwall ---> 2083 kharej-server-xray
 
 <div dir="rtl">
 
@@ -115,6 +115,217 @@ user ---> (2083) iran-server ---> (443) kharej-server ---> 2083 (kharej-server)
 
 <div dir="rtl">
 
+و کانفیگ سرور خارج:
+
+</div>
+
+```json
+{
+    "name": "tls_port_to_port_kharej",
+    "nodes": [
+        {
+            "name": "input",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true
+            },
+            "next": "mysslserver"
+        },
+        {
+            "name": "mysslserver",
+            "type": "OpenSSLServer",
+            "settings": {
+                "cert-file": "fullchain.pem",
+                "key-file": "privkey.pem",
+                "alpns": [
+                    {
+                        "value": "h2",
+                        "next": "node->next"
+                    },
+                    {
+                        "value": "http/1.1",
+                        "next": "node->next"
+                    }
+                ]
+
+            },
+            "next": "output"  
+        },
+        {
+            "name": "output",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "127.0.0.1",
+                "port": 2083
+            }
+        }
+
+    ]
+}
+```
+
+<div dir="rtl">
+
+اینجوری تونل تکمیل میشه و بعد اجرا شدن waterwall در سرور ها باید اتصال برقرار باشه
+
+خوب حالا بریم ببینیم چه تغییراتی میتونیم بدیم
+
+اولین چیزی که به ذهن من میرسه اینه که ؛ ما الان پورت ۴۴۳ روی سرور خارج رو از دست دادیم ؛ این پورت افتاده دست تونل و پورت کاربر ها هم ۲۰۸۳ بود
+
+اما اگه مثلا ما روی سرور خارج کاربرهارو روی پورت ۴۴۳ ساخته بودیم چی؟ خیلی ها اینکارو میکنن برای اینکه کاربرها مستقیم هم بتونن وصل بشن 
+
+اونوقت باید به تونل بگیم با پورت ۲۰۸۳ سرور خارج متصل بشه درسته؟ 
+
+بله درسته؛ اما بازم کیفیت اتصال tls وقتی با پورت ۴۴۳ هند شیک بشه 
+ هم خیلی بهتره و هم از دیدگاه فیلترینگ احتمال فیلتر شدنش به شدت کمتره؛
+
+اما سوال اینه که چطوری پورت ۴۴۳ رو هم کاربر ها استفاده کنن وقتی مستقیم وصل میشن به سرور و هم خود تونل برای ارتباط tls استفاده کنه؟ 
+
+برای اینکار ؛ باید پورت کاربر هارو بزاریم یه پورت دیگه به جز ۴۴۳ اما کانفیگ هاشون باید به همون پورت ۴۴۳ اشاره کنه  پس پورت رو در پنل میکنیم ۲۰۸۳ ؛ سپس کانفیگ واتر وال رو اینجوری تغییر میدیم:
+
+
+وقتی کاربر به کانفیگ تونل وصل شد:
+
+</div>
+
+user ---> (443) iran-server ---> (443) kharej-server-waterwall ---> 2083 kharej-server-xray
+
+<div dir="rtl">
+وقتی به کانفیگ مستقیم وصل شد:
+</div>
+
+user ---> (443) kharej-server-waterwall ---> 2083 kharej-server-xray
+
+<div dir="rtl">
+
+کانفیگ سرور ایران :
+
+</div>
+
+```json
+{
+    "name": "tls_port_to_port_iran",
+    "nodes": [
+        {
+            "name": "input",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true
+                
+            },
+            "next": "mysslclient"
+        },
+        {
+            "name": "mysslclient",
+            "type": "OpenSSLClient",
+            "settings": {
+                "sni": "mydomain.ir",
+                "verify": true,
+                "alpn":"http/1.1"
+            
+            },
+            "next": "output"
+        },
+        
+        {
+            "name": "output",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "1.1.1.1",
+                "port": 443
+            }
+        }
+
+    ]
+}
+```
+<div dir="rtl">
+
+کانفیگ سرور خارج:
+
+ایپی سرور ایران 2.2.2.2 فرض شده
+
+</div>
+```json
+{
+    "name": "tls_port_to_port_kharej",
+    "nodes": [
+        {
+            "name": "input_direct_users",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true
+            },
+            "next": "output_direct_users"
+        },
+        {
+            "name": "output_direct_users",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "127.0.0.1",
+                "port": 2083
+            }
+        },
+
+        {
+            "name": "input_tunnel",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true,
+                "whitelist": [
+                    "2.2.2.2/32"
+                ]
+            },
+            "next": "mysslserver"
+        },
+        {
+            "name": "mysslserver",
+            "type": "OpenSSLServer",
+            "settings": {
+                "cert-file": "fullchain.pem",
+                "key-file": "privkey.pem",
+                "alpns": [
+                    {
+                        "value": "h2",
+                        "next": "node->next"
+                    },
+                    {
+                        "value": "http/1.1",
+                        "next": "node->next"
+                    }
+                ]
+
+            },
+            "next": "output_tunnel"  
+        },
+        {
+            "name": "output_tunnel",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "127.0.0.1",
+                "port": 2083
+            }
+        }
+    ]
+}
+```
+<div dir="rtl">
+
+
+اینطوری دیگه پورت ۴۴۳ هم برای تونل استفاده شده هم کاربر میتونه مستقیم وصل شه و استفاده کنه
+این حرکت رو بار روش های تونل دیگه ای که با waterwall میزنید هم میشه انجام داد و یا حتی بازم جدا سازی کرد ...
 
 
 
