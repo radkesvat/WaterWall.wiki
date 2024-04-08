@@ -345,12 +345,124 @@ user ---> (443) kharej-server-waterwall ---> 2083 kharej-server-xray
 </div>
 
 ```json
+{
+    "name": "tls_multiport_iran",
+    "nodes": [
+        {
+            "name": "input",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": [23,65535],
+                "nodelay": true
+            },
+            "next": "port_header"
+        },
+        {
+            "name": "port_header",
+            "type": "HeaderClient",
+            "settings": {
+                "data": "src_context->port"
+            },
+            "next": "sslclient"
+        }, 
+ 
+        {
+            "name": "sslclient",
+            "type": "OpenSSLClient",
+            "settings": {
+                "sni": "mydomain.ir",
+                "verify": true,
+                "alpn":"http/1.1"
+            
+            },
+            "next": "output"
+        },
+        
+        {
+            "name": "output",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "1.1.1.1",
+                "port": 443
+            }
+        }
+    ]
+}
+```
+<div dir="rtl">
 
+از اونجایی که سرور خارج خبر نداره که کاربر به کدوم پورت سرور ایران وصل شده بوده ؛ ما باید این اطلاعات رو بهش برسونم که header node این کاررو اینجا انجام داده
+
+کانفیگ سرور خارج:
+</div>
+
+```json
+{
+    "name": "tls_multiport_kharej",
+    "nodes": [
+        {
+            "name": "input",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true
+            },
+            "next": "sslserver"
+        },
+
+        {
+            "name": "sslserver",
+            "type": "OpenSSLServer",
+            "settings": {
+                "cert-file": "fullchain.pem",
+                "key-file": "privkey.pem",
+                "alpns": [
+                    {
+                        "value": "h2",
+                        "next": "node->next"
+                    },
+                    {
+                        "value": "http/1.1",
+                        "next": "node->next"
+                    }
+                ],
+                "fallback-intence-delay":0
+
+            },
+            "next": "port_header"
+            
+        },
+
+        {
+            "name":"port_header",
+            "type": "HeaderServer",
+            "settings": {
+                "override": "dest_context->port"
+            },
+            "next": "output"
+
+        },
+
+        {
+            "name": "output",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address":"127.0.0.1",
+                "port":"dest_context->port"
+            }
+        }
+    ]
+}
 ```
 
-
-
 <div dir="rtl">
+
+و بعد از اجرا تانل برقرار میشه وسرعت دانلود و کلا همه چی خوبه اما ؛ هند شیک تایم رو میشه پایین تر هم اوردش که در آموزش بعد میگم چیکار کنیم که بشه روی هر روشی هم که استفاده میکنیم
+هند شیک تایم کمتر حتی تا نصف حالت عادی داشته باشی
 
 
 </div>
