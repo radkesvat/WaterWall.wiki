@@ -1,0 +1,92 @@
+<div dir="rtl">
+
+اضافه کردن http2 به تونل ؛ باعث میشه که ما به امکاناتی که Http2 ارایه میده دسترسی پیدا کنیم
+
+از جمله mux , grpc 
+
+grpc رو برای وقتی که استفاده میکنیم که بخوایم از کلود فلیر عبور بدیم 
+
+و mux هم باعث میشه تعداد کانشکن های کمتری بین سرور ایران و خارج ایجاد بشه و هند شیک تایم هم تا حد خیلی خوبی پایین بیاد
+
+استفاده از روش های تونل بدون mux باعث میشه این احتمال وجود داشته باشه که سرور خارج شما دچار اختلال یا حتی در نهایت فیلتر بشه
+
+پس به شدت توصیه میکنم این مورد را در تونل هاتون اعمال کنید بخصوص اگه مشتری زیاد دارید روی یه سرور 
+
+وقتی که از http2 استفاده میکنیم دیگه نیازی به preconnect نداریم و استفاده ازش میشه گفت بی تاثیره
+
+
+# اعمال روی Tls tunnel
+
+سرور ایران:
+
+</div>
+
+```json
+{
+    "name": "tls_port_to_port_grpc",
+    "nodes": [
+        {
+            "name": "input",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true
+            },
+            "next": "pbclient"
+        },
+        {
+            "name": "pbclient",
+            "type": "ProtoBufClient",
+            "settings": {},
+            "next": "h2client"
+        },
+        {
+            "name": "h2client",
+            "type": "Http2Client",
+            "settings": {
+                "host": "mydomain.ir",
+                "port": 443,
+                "path": "/",
+                "content-type": "application/grpc"
+            },
+            "next": "sslclient"
+        },
+        {
+            "name": "sslclient",
+            "type": "OpenSSLClient",
+            "settings": {
+                "sni": "mydomain.ir",
+                "verify": true,
+                "alpn": "h2"
+            },
+            "next": "output"
+        },
+        {
+            "name": "output",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "mydomain.ir",
+                "port": 443
+            }
+        }
+    ]
+}
+```
+
+<div dir="rtl">
+
+
+
+
+
+
+
+
+
+
+
+
+
+</div>
