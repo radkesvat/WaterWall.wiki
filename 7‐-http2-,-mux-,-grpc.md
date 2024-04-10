@@ -25,7 +25,7 @@ grpc رو برای وقتی که استفاده میکنیم که بخوایم �
 
 ```json
 {
-    "name": "tls_port_to_port_grpc",
+    "name": "tls_port_to_port_grpc_iran",
     "nodes": [
         {
             "name": "input",
@@ -79,9 +79,69 @@ grpc رو برای وقتی که استفاده میکنیم که بخوایم �
 
 <div dir="rtl">
 
+:سرور خارج
 
+</div>
 
+```json
+{
+    "name": "tls_port_to_port_grpc_kharej",
+    "nodes": [
+        {
+            "name": "input",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true
+            },
+            "next": "sslserver"
+        },
+        {
+            "name": "sslserver",
+            "type": "OpenSSLServer",
+            "settings": {
+                "cert-file": "fullchain.pem",
+                "key-file": "privkey.pem",
+                "alpns": [
+                    {
+                        "value": "h2",
+                        "next": "node->next"
+                    },
+                    {
+                        "value": "http/1.1",
+                        "next": "node->next"
+                    }
+                ]
+            },
+            "next": "pbserver"
+        },
+        {
+            "name": "pbserver",
+            "type": "ProtoBufServer",
+            "settings": {},
+            "next": "h2server"
+        },
+        {
+            "name": "h2server",
+            "type": "Http2Server",
+            "settings": {},
+            "next": "output"
+        },
+        {
+            "name": "output",
+            "type": "Connector",
+            "settings": {
+                "nodelay": true,
+                "address": "127.0.0.1",
+                "port": 443
+            }
+        }
+    ]
+}
+```
 
+<div dir="rtl">
 
 
 
