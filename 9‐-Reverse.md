@@ -1,6 +1,5 @@
 <div dir="rtl">
 
-
 روش ریورس رو همه میشناسن ؛ توی روش اول که پورت به پورت مستقیم تونل میکردیم
 
 کاربر به سرور ایران وصل میشد و بعد سرور ایران به سرور خارج
@@ -25,6 +24,152 @@
 
 
 در کل بهتره از ساده به سخت شروع کنیم ؛ اول اتصال ریورس به شکل tcp رو میگم 
+
+سرور ایران:
+
+ایپی سرور خارج 2.2.2.2 فرض شده 
+
+کاربر ها به ۴۴۳ ایران وصل میشن و در نهایت به ۴۴۳ خارج
+
+</div>
+
+```json
+{
+    "name": "myconf",
+    "nodes": [
+        {
+            "name": "users_inbound",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true
+            },
+            "next":  "bridge2"
+        },
+      
+        {
+            "name": "bridge2",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge1"
+            }
+        },
+        {
+            "name": "bridge1",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge2"
+            }
+
+            
+        },
+        {
+            "name": "reverse_server",
+            "type": "ReverseServer",
+            "settings": {},
+            "next": "bridge1"
+        },
+
+   
+
+        {
+            "name": "kharej_inbound",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true,
+                "whitelist":[
+                    "2.2.2.2/32"
+                ]
+            },
+            "next": "reverse_server"
+        }
+    ]
+}
+```
+
+<div dir="rtl">
+
+سپس در سرور خارج این کانفیگ رو اجرا میکنیم ؛ فرض شده کاربرها روی پورت ۴۴۳ ساخته شدن
+
+و ایپی سرور ایران 1.1.1.1 باشه
+
+</div>
+
+
+```json
+{
+    "name": "reverse_simple",
+    "nodes": [
+       
+
+        {
+            "name": "outbound_to_core",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address":"127.0.0.1",
+                "port":443
+            }
+
+        },
+      
+        {
+            "name": "bridge1",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge2"
+            },
+            "next": "outbound_to_core"
+
+        },
+        {
+            "name": "bridge2",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge1"
+            },
+            "next": "reverse_client"
+
+        },
+      
+        {
+            "name": "reverse_client",
+            "type": "ReverseClient",
+            "settings": {
+                "minimum-unused":4
+            },
+            "next":  "outbound_to_iran"
+        },
+
+
+        {
+            "name": "outbound_to_iran",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address":"1.1.1.1",
+                "port":443
+            }
+        }
+
+    ]
+}
+
+```
+
+<div dir="rtl">
+
+این الان شد ساده ترین تانل ریورس و در عین حال سریع ترین نوع
+
+و اینجا تک پورت اجراش کردیم ولی مالتی پورت اجرا کردنش هم کاری نداره مثل همون قبل باید از header استفاده کنیم و پورت رو بازه وارد کنیم 
+
+این نوع تانل ریورس با اینکه سبک و سریعه ولی خوب رمزنگاری خاصی وجود نداره و از همه مهم تر ماکس وجود نداره
+سرور خارج به اندازه کل کاربرها باید کانکشن بزنه به سرور ایران و فایروال ایران اصلا از این خوشش نمیاد و بعد یه مدت سرور ایرانتونو بلاک میکنه
+
+
 
 
 
