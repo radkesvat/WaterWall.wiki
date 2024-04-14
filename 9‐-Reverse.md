@@ -241,8 +241,8 @@
             "name": "sslserver",
             "type": "OpenSSLServer",
             "settings": {
-                "certfile": "fullchain.pem",
-                "keyfile": "privkey.pem",
+                "cert-file": "fullchain.pem",
+                "key-file": "privkey.pem",
                 "alpns": [
                     {
                         "value": "h2",
