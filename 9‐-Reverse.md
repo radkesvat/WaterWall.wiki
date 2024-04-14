@@ -169,8 +169,205 @@
 این نوع تانل ریورس با اینکه سبک و سریعه ولی خوب رمزنگاری خاصی وجود نداره و از همه مهم تر ماکس وجود نداره
 سرور خارج به اندازه کل کاربرها باید کانکشن بزنه به سرور ایران و فایروال ایران اصلا از این خوشش نمیاد و بعد یه مدت سرور ایرانتونو بلاک میکنه
 
+# استفاده از Tls و Http2
 
+این کار تونل ریورس مارو تکمیل میکنه ؛ با سرعت عالی کار خواهد کرد و فیلتر هم نخواهد شد
 
+البته ؛ وقتی از tls استفاده می کنیم دامنه خودمون هست که کیفیت اتصال رو تعین می کنه؛ می تونید هم از ریلتی استفاده کنید اگه دامنه خودتون خوب نبود
+
+تو این مثال مالتی پورت تونل انجام میشه
+
+ایپی سرور خارج 2.2.2.2 فرض شده
+
+سرور ایران:
+
+</div>
+
+```json
+{
+    "name": "reverse_tls_h2_multi_iran",
+    "nodes": [
+        {
+            "name": "inbound_users",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": [80,65535],
+                "nodelay": true
+            },
+            "next": "header"
+        },
+        {
+            "name": "header",
+            "type": "HeaderClient",
+            "settings": {
+                "data": "src_context->port"
+            },
+            "next": "bridge2"
+        },
+        {
+            "name": "bridge2",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge1"
+            }
+        },
+        {
+            "name": "bridge1",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge2"
+            }
+        },
+        {
+            "name": "reverse_server",
+            "type": "ReverseServer",
+            "settings": {},
+            "next": "bridge1"
+        },
+        {
+            "name": "pbserver",
+            "type": "ProtoBufServer",
+            "settings": {},
+            "next": "reverse_server"
+        },
+        {
+            "name": "h2server",
+            "type": "Http2Server",
+            "settings": {},
+            "next": "pbserver"
+        },
+        {
+            "name": "sslserver",
+            "type": "OpenSSLServer",
+            "settings": {
+                "certfile": "fullchain.pem",
+                "keyfile": "privkey.pem",
+                "alpns": [
+                    {
+                        "value": "h2",
+                        "next": "node>next"
+                    },
+                    {
+                        "value": "http/1.1",
+                        "next": "node>next"
+                    }
+                ],
+                "fallbackintencedelay": 0
+            },
+            "next": "h2server"
+        },
+        {
+            "name": "inbound_server_kharej",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true,
+                "whitlelist": [
+                    "2.2.2.2/32"
+                ]
+            },
+            "next": "sslserver"
+        }
+    ]
+}
+```
+
+<div dir="rtl">
+
+سرور خارج:
+
+ایپی سرور ایران 1.1.1.1 فرض شده
+
+</div>
+
+```json
+{
+    "name": "reverse_tls_h2_multi_kharej",
+    "nodes": [
+        {
+            "name": "core_outbound",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "127.0.0.1",
+                "port": "dest_context->port"
+            }
+        },
+        {
+            "name": "header",
+            "type": "HeaderServer",
+            "settings": {
+                "override": "dest_context->port"
+            },
+            "next": "core_outbound"
+        },
+        {
+            "name": "bridge1",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge2"
+            },
+            "next": "header"
+        },
+        {
+            "name": "bridge2",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge1"
+            },
+            "next": "reverse_client"
+        },
+        {
+            "name": "reverse_client",
+            "type": "ReverseClient",
+            "settings": {
+                "minimumunused": 4
+            },
+            "next": "pbclient"
+        },
+        {
+            "name": "pbclient",
+            "type": "ProtoBufClient",
+            "settings": {},
+            "next": "h2client"
+        },
+        {
+            "name": "h2client",
+            "type": "Http2Client",
+            "settings": {
+                "host": "mydomain.ir",
+                "port": 443,
+                "path": "/",
+                "contenttype": "application/grpc"
+            },
+            "next": "sslclient"
+        },
+        {
+            "name": "sslclient",
+            "type": "OpenSSLClient",
+            "settings": {
+                "sni": "mydomain.ir",
+                "verify": true,
+                "alpn": "h2"
+            },
+            "next": "iran_outbound"
+        },
+        {
+            "name": "iran_outbound",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "1.1.1.1",
+                "port": 443
+            }
+        }
+    ]
+}
+```
+
+<div dir="rtl">
 
 
 </div>
