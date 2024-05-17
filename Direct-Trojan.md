@@ -75,8 +75,7 @@
                         "next": "node->next"
                     }
                 ],
-                "fallback":"my-tls-fallback",
-                "fallback-intence-delay":200
+                "fallback":"my-tls-fallback"
 
             },
             "next": "my-trojan-auth"
