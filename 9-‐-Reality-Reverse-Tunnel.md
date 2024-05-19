@@ -148,7 +148,7 @@
             "name": "reverse_client",
             "type": "ReverseClient",
             "settings": {
-                "minimum-unused": 8
+                "minimum-unused": 16
             },
             "next": "reality_client"
         },
