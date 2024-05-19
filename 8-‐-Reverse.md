@@ -139,7 +139,7 @@
             "name": "reverse_client",
             "type": "ReverseClient",
             "settings": {
-                "minimum-unused":4
+                "minimum-unused":16
             },
             "next":  "outbound_to_iran"
         },
@@ -323,7 +323,7 @@
             "name": "reverse_client",
             "type": "ReverseClient",
             "settings": {
-                "minimumunused": 4
+                "minimum-unused": 16
             },
             "next": "pbclient"
         },
