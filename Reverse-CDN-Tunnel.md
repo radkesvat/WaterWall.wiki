@@ -314,7 +314,7 @@
             }
         },
         {
-            "name": "header",
+            "name": "port_header",
             "type": "HeaderServer",
             "settings": {
                 "override": "dest_context->port"
@@ -327,7 +327,7 @@
             "settings": {
                 "pair": "bridge2"
             },
-            "next": "header"
+            "next": "port_header"
         },
         {
             "name": "bridge2",
