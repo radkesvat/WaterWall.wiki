@@ -80,9 +80,205 @@
 یعنی کاربر به ۴۴۳ ایران وصل میشه و در نهایت به ۴۴۳ خارج وصل خواهد شد ؛ که خوب این رو میتونید پورت دلخواه قرار بدین 
 
 
+## سرور خارج
 
+فرضیات: پورت کانفیگ روی همین سرور و پورت ۴۴۳
 
+دامنه که تیک پروکسی کلود هم روشنه : sub.mydomain.com
 
+</div>
+
+```json
+{
+    "name": "config_reverse_tls_grpc_singleport_kharej",
+    "nodes": [
+        {
+            "name": "core_outbound",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "127.0.0.1",
+                "port": 443
+            }
+        },
+        {
+            "name": "bridge1",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge2"
+            },
+            "next": "core_outbound"
+        },
+        {
+            "name": "bridge2",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge1"
+            },
+            "next": "reverse_client"
+        },
+        {
+            "name": "reverse_client",
+            "type": "ReverseClient",
+            "settings": {
+            },
+            "next": "grpc_client"
+        },
+        {
+            "name": "grpc_client",
+            "type": "ProtoBufClient",
+            "settings": {},
+            "next": "h2client"
+        },
+        {
+            "name": "h2client",
+            "type": "Http2Client",
+            "settings": {
+                "host": "sub.mydomain.com",
+                "port": 443,
+                "path": "/service",
+                "content-type": "application/grpc"
+            },
+            "next": "sslclient"
+        },
+        {
+            "name": "sslclient",
+            "type": "OpenSSLClient",
+            "settings": {
+                "sni": "sub.mydomain.com",
+                "verify": true,
+                "alpn": "h2"
+            },
+            "next": "iran_outbound"
+        },
+        {
+            "name": "iran_outbound",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "sub.mydomain.com",
+                "port": 443
+            }
+        }
+    ]
+}
+
+```
+
+<div dir="rtl">
+
+##  سرور ایران
+
+فرضیات : کاربر به پورت ۴۴۳ وصل میشه
+
+کلود فلیر هم به پورت ۴۴۳ وصل میشه
+
+</div>
+
+```json
+{
+    "name": "config_reverse_tls_grpc_singleport_iran",
+    "nodes": [
+        {
+            "name": "inbound_users",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true
+            },
+            "next": "bridge2"
+        },
+        {
+            "name": "bridge2",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge1"
+            }
+        },
+        {
+            "name": "bridge1",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge2"
+            }
+        },
+        {
+            "name": "reverse_server",
+            "type": "ReverseServer",
+            "settings": {},
+            "next": "bridge1"
+        },
+        {
+            "name": "grpc_server",
+            "type": "ProtoBufServer",
+            "settings": {},
+            "next": "reverse_server"
+        },
+        {
+            "name": "h2server",
+            "type": "Http2Server",
+            "settings": {},
+            "next": "grpc_server"
+        },
+        {
+            "name": "sslserver",
+            "type": "OpenSSLServer",
+            "settings": {
+                "cert-file": "fullchain.pem",
+                "key-file": "privkey.pem",
+                "alpns": [
+                    {
+                        "value": "h2",
+                        "next": "node->next"
+                    },
+                    {
+                        "value": "http/1.1",
+                        "next": "node->next"
+                    }
+                ],
+                "fallbackintencedelay": 0
+            },
+            "next": "h2server"
+        },
+        {
+            "name": "inbound_cloudflare",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true,
+                "whitelist": [
+                    "173.245.48.0/20",
+                    "103.21.244.0/22",
+                    "103.22.200.0/22",
+                    "103.31.4.0/22",
+                    "141.101.64.0/18",
+                    "108.162.192.0/18",
+                    "190.93.240.0/20",
+                    "188.114.96.0/20",
+                    "197.234.240.0/22",
+                    "198.41.128.0/17",
+                    "162.158.0.0/15",
+                    "104.16.0.0/13",
+                    "104.24.0.0/14",
+                    "172.64.0.0/13",
+                    "131.0.72.0/22",
+                    "2400:cb00::/32",
+                    "2606:4700::/32",
+                    "2803:f800::/32",
+                    "2405:b500::/32",
+                    "2405:8100::/32",
+                    "2a06:98c0::/29",
+                    "2c0f:f248::/32"
+                ]
+            },
+            "next": "sslserver"
+        }
+    ]
+}
+
+```
 
 
 
