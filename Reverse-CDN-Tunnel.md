@@ -526,7 +526,7 @@
 
 ```json
 {
-    "name": "config_reverse_tls_grpc_multiport_kharej",
+    "name": "config_reverse_tls_grpc_multiport_hd_kharej",
     "nodes": [
         {
             "name": "core_outbound",
@@ -625,7 +625,7 @@
 
 ```json
 {
-    "name": "config_reverse_tls_grpc_multiport_iran",
+    "name": "config_reverse_tls_grpc_multiport_hd_iran",
     "nodes": [
         {
             "name": "inbound_users",
