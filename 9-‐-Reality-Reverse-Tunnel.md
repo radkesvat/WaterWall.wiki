@@ -350,7 +350,7 @@
                 "host": "matrix.snapp.ir",
                 "port": 443,
                 "path": "/",
-                "contenttype": "application/grpc"
+                "content-type": "application/grpc"
             },
             "next": "reality_client"
         },
