@@ -566,6 +566,12 @@
             "type": "ReverseClient",
             "settings": {
             },
+            "next": "halfc"
+        },
+        {
+            "name": "halfc",
+            "type": "HalfDuplexClient",
+            "settings": {},
             "next": "grpc_client"
         },
         {
@@ -583,12 +589,6 @@
                 "path": "/service",
                 "content-type": "application/grpc"
             },
-            "next": "halfc"
-        },
-        {
-            "name": "halfc",
-            "type": "HalfDuplexClient",
-            "settings": {},
             "next": "sslclient"
         },
         {
@@ -666,22 +666,22 @@
             "next": "bridge1"
         },
         {
+            "name": "halfs",
+            "type": "HalfDuplexServer",
+            "settings": {},
+            "next": "reverse_server"
+        },
+        {
             "name": "grpc_server",
             "type": "ProtoBufServer",
             "settings": {},
-            "next": "reverse_server"
+            "next": "halfs"
         },
         {
             "name": "h2server",
             "type": "Http2Server",
             "settings": {},
             "next": "grpc_server"
-        },
-        {
-            "name": "halfs",
-            "type": "HalfDuplexServer",
-            "settings": {},
-            "next": "h2server"
         },
         {
             "name": "sslserver",
@@ -701,7 +701,7 @@
                 ],
                 "fallbackintencedelay": 0
             },
-            "next": "halfs"
+            "next": "h2server"
         },
         {
             "name": "inbound_cloudflare",
