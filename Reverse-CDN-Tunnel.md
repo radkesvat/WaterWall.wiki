@@ -37,12 +37,20 @@
 
 مثلا این ساب اوکیه
 
+</div>
+
 > sub1.mydomain.com
+
+<div dir="rtl">
 
 
 ولی این ساب با سرتیفکیت کلودفلیر اوکی نیست 
 
+</div>
+
 > sub2.sub1.mydomain.com
+
+<div dir="rtl">
 
 اگه میخواهید از کلود فلیر سرتیفکیت بگیرید ؛ قبلا یه آموزش با عکس دادم که کمکتون میکنه 
 
@@ -288,11 +296,217 @@
 همین کارو میتونیم با مالتی پورت هم انجام بدیم و کاربر به هر پورتی که به سرور ایران وصل شد ؛ به همون پورت  سرور خارج وصل خواهد شد
 
 
+## سرور خارج
+
+</div>
+
+```json
+{
+    "name": "config_reverse_tls_grpc_multiport_kharej",
+    "nodes": [
+        {
+            "name": "core_outbound",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "127.0.0.1",
+                "port": 443
+            }
+        },
+        {
+            "name": "header",
+            "type": "HeaderServer",
+            "settings": {
+                "override": "dest_context->port"
+            },
+            "next": "core_outbound"
+        },
+        {
+            "name": "bridge1",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge2"
+            },
+            "next": "header"
+        },
+        {
+            "name": "bridge2",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge1"
+            },
+            "next": "reverse_client"
+        },
+        {
+            "name": "reverse_client",
+            "type": "ReverseClient",
+            "settings": {
+            },
+            "next": "grpc_client"
+        },
+        {
+            "name": "grpc_client",
+            "type": "ProtoBufClient",
+            "settings": {},
+            "next": "h2client"
+        },
+        {
+            "name": "h2client",
+            "type": "Http2Client",
+            "settings": {
+                "host": "sub.mydomain.com",
+                "port": 443,
+                "path": "/service",
+                "content-type": "application/grpc"
+            },
+            "next": "sslclient"
+        },
+        {
+            "name": "sslclient",
+            "type": "OpenSSLClient",
+            "settings": {
+                "sni": "sub.mydomain.com",
+                "verify": true,
+                "alpn": "h2"
+            },
+            "next": "iran_outbound"
+        },
+        {
+            "name": "iran_outbound",
+            "type": "TcpConnector",
+            "settings": {
+                "nodelay": true,
+                "address": "sub.mydomain.com",
+                "port": 443
+            }
+        }
+    ]
+}
+```
+<div dir="rtl">
+
+## سرور ایران
+
+</div>
+
+```json
 
 
+{
+    "name": "config_reverse_tls_grpc_multiport_iran",
+    "nodes": [
+        {
+            "name": "inbound_users",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": [23,65535],
+                "nodelay": true
+            },
+            "next": "port_header"
+        },
+        {
+            "name": "port_header",
+            "type": "HeaderClient",
+            "settings": {
+                "data": "src_context->port"
+            },
+            "next": "bridge2"
+        },
+        {
+            "name": "bridge2",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge1"
+            }
+        },
+        {
+            "name": "bridge1",
+            "type": "Bridge",
+            "settings": {
+                "pair": "bridge2"
+            }
+        },
+        {
+            "name": "reverse_server",
+            "type": "ReverseServer",
+            "settings": {},
+            "next": "bridge1"
+        },
+        {
+            "name": "grpc_server",
+            "type": "ProtoBufServer",
+            "settings": {},
+            "next": "reverse_server"
+        },
+        {
+            "name": "h2server",
+            "type": "Http2Server",
+            "settings": {},
+            "next": "grpc_server"
+        },
+        {
+            "name": "sslserver",
+            "type": "OpenSSLServer",
+            "settings": {
+                "cert-file": "fullchain.pem",
+                "key-file": "privkey.pem",
+                "alpns": [
+                    {
+                        "value": "h2",
+                        "next": "node->next"
+                    },
+                    {
+                        "value": "http/1.1",
+                        "next": "node->next"
+                    }
+                ],
+                "fallbackintencedelay": 0
+            },
+            "next": "h2server"
+        },
+        {
+            "name": "inbound_cloudflare",
+            "type": "TcpListener",
+            "settings": {
+                "address": "0.0.0.0",
+                "port": 443,
+                "nodelay": true,
+                "whitelist": [
+                    "173.245.48.0/20",
+                    "103.21.244.0/22",
+                    "103.22.200.0/22",
+                    "103.31.4.0/22",
+                    "141.101.64.0/18",
+                    "108.162.192.0/18",
+                    "190.93.240.0/20",
+                    "188.114.96.0/20",
+                    "197.234.240.0/22",
+                    "198.41.128.0/17",
+                    "162.158.0.0/15",
+                    "104.16.0.0/13",
+                    "104.24.0.0/14",
+                    "172.64.0.0/13",
+                    "131.0.72.0/22",
+                    "2400:cb00::/32",
+                    "2606:4700::/32",
+                    "2803:f800::/32",
+                    "2405:b500::/32",
+                    "2405:8100::/32",
+                    "2a06:98c0::/29",
+                    "2c0f:f248::/32"
+                ]
+            },
+            "next": "sslserver"
+        }
+    ]
+}
+```
+
+<div dir="rtl">
 
 
-
+# ترکیب با halfduplex
 
 
 
