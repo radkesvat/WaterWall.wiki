@@ -319,7 +319,7 @@ password: passwd
                 "host": "sahab.ir",
                 "port": 443,
                 "path": "/",
-                "contenttype": "application/grpc",
+                "content-type": "application/grpc",
                 "concurrency": 64
             },
             "next": "halfc"
