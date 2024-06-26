@@ -73,7 +73,7 @@
             "settings": {
                 "nodelay": true,
                 "address": "1.1.1.1",
-                "port": "src_context->port"
+                "port": 443
             }
         }
     ]
